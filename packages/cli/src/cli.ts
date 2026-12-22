@@ -508,14 +508,15 @@ function generateJuneConfig(cwd: string): void {
 
   const HEADER = `// @kura-generated — do not edit. Configure your site in ${cfgFile} instead.\n`;
 
-  // .june/config.ts — on a June that lists the docs route's `llms` export in /llms.txt, drop Kura's
-  // hand-built docs list there so the docs aren't listed twice (see june-version.ts).
+  // June 0.2 reads the config during `june gen`, before a clean app has app/_content.ts.
+  // Only the legacy fallback needs DOCS here. The route reads the collection after generation.
   const routeLlms = supportsRouteLlms(juneServerVersion(findJuneBin(cwd)));
   writeIfChanged(path.join(juneDir, "config.ts"),
     HEADER +
     cfgImports(configRef.config, false) +
-    'import { DOCS } from "../app/_content";\n' +
-    `\nexport default kuraJuneConfig(kuraConfig, { DOCS }${routeLlms ? ", { routeLlms: true }" : ""});\n`,
+    (routeLlms
+      ? "\nexport default kuraJuneConfig(kuraConfig, { DOCS: [] }, { routeLlms: true });\n"
+      : 'import { DOCS } from "../app/_content";\n\nexport default kuraJuneConfig(kuraConfig, { DOCS });\n'),
   );
 
   // .june/routes/_kura.ts — createDocs() singleton; imported by every route below.
@@ -572,7 +573,7 @@ function generateJuneConfig(cwd: string): void {
     // staticPaths enumerates every doc page (× locale) so the static() target prerenders this
     // dynamic catch-all to files. Inert on server targets (June only reads it when building static).
     "export const staticPaths = kura.docRoute.staticPaths;\n" +
-    // The docs' /llms.txt entries — read by June ≥ server 1.0.0-dev.29, ignored by older June.
+    // Older June ignores this export and uses the config's fallback list.
     "export const llms = kura.docRoute.llms;\n" +
     "export default kura.docRoute.View;\n",
   );

@@ -4,18 +4,20 @@
 // the docs route's `llms` export (kura.docRoute.llms) on June versions that read it; on older
 // June, which only sees the `/docs/[[...slug]]` catch-all, this adds a flat "## Docs" list
 // instead. No React/June imports — safe to import from build config.
-import type { DocLike } from "./nav.ts";
+import { docMarkdownPath, normalizeBasePath, type DocLike } from "./nav.ts";
 
 export function kuraLlms(opts: {
   /** The frozen content collection (e.g. `import { DOCS } from "./app/_content"`). */
   DOCS: readonly DocLike[];
   /** Base path docs are served under. Default "/docs". */
   docsBase?: string;
-  /** June reads the docs route's `llms` export (@junejs/server ≥1.0.0-dev.29), so the docs are
-   *  listed from the route — sectioned and described — and this list would repeat them. */
+  /** Static site's public subpath, applied after resolving the Markdown route. */
+  deployBase?: string;
+  /** June lists the docs from the route's `llms` export. Omit the fallback to avoid duplicates. */
   routeLlms?: boolean;
 }): { framework: string[]; sections: string[] } {
-  const base = opts.docsBase ?? "/docs";
+  const base = normalizeBasePath(opts.docsBase);
+  const prefix = normalizeBasePath(opts.deployBase ?? "");
   return {
     framework: [
       "## Framework (canonical names — do not guess)",
@@ -27,7 +29,7 @@ export function kuraLlms(opts: {
     ],
     sections: opts.routeLlms
       ? []
-      : ["## Docs", ...opts.DOCS.map((d) => `- [${String(d.data.title ?? d.slug)}](${base}/${d.slug}.md)`)],
+      : ["## Docs", ...opts.DOCS.map((d) => `- [${d.data.title ?? d.slug}](${prefix}${docMarkdownPath(base, d.slug)})`)],
   };
 }
 

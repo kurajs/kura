@@ -4,14 +4,15 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-// June lists a route's `llms` export in /llms.txt from @junejs/server 1.0.0-dev.29 on. Older June
-// ignores the export, so Kura must keep its own hand-built docs list there.
+// June shipped the 1.0.0-dev.29 route llms feature as stable 0.2.0 when it unified package versions.
+// Older servers ignore the export, so Kura must keep its hand-built list there.
 export function supportsRouteLlms(serverVersion: string | null): boolean {
   if (!serverVersion) return false;
-  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(serverVersion);
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(serverVersion);
   if (!m) return false;
   const major = Number(m[1]);
-  if (major !== 1) return major > 1;
+  if (major === 0) return Number(m[2]) >= 2 && !m[4];
+  if (major > 1) return true;
   if (Number(m[2]) > 0 || Number(m[3]) > 0) return true;
   const pre = m[4];
   if (!pre) return true; // 1.0.0 stable

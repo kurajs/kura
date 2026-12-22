@@ -224,9 +224,7 @@ export function fromKuraToml(raw: Record<string, unknown>): KuraConfig {
 export function kuraJuneConfig<T extends DocLike>(
   config: KuraConfig,
   content: { DOCS: readonly T[] },
-  /** `routeLlms`: June lists the docs in /llms.txt from the docs route's `llms` export
-   *  (@junejs/server ≥1.0.0-dev.29), so the hand-built docs list is left out. The Kura CLI sets
-   *  it from the June version it runs; see kuraLlms. */
+  /** The CLI sets `routeLlms` when June reads the docs route's `llms` export. */
   opts: { routeLlms?: boolean } = {},
 ): unknown {
   // Lazy import so @junejs/core is only resolved at runtime (peer dep — always present in a
@@ -240,16 +238,20 @@ export function kuraJuneConfig<T extends DocLike>(
   // target "static"), and the deploy subpath becomes June's top-level `basePath` (which the built
   // document prefixes onto asset URLs). Other targets pass through unchanged.
   const isStatic = deploy?.target === "github-pages" || deploy?.target === "static";
+  const deployBase = isStatic ? deploy?.basePath : undefined;
   const juneDeploy = deploy
     ? { ...deploy, ...(isStatic ? { target: "static" as const } : {}) }
     : undefined;
   return {
     ...(site ? { site } : {}),
     ...(juneDeploy ? { deploy: juneDeploy } : {}),
-    ...(isStatic && deploy?.basePath ? { basePath: deploy.basePath } : {}),
+    ...(deployBase ? { basePath: deployBase } : {}),
     ...(i18n ? { i18n } : {}),
     ...(sources.length ? { content: { sources } } : {}),
-    agent: { enabled: true, llms: kuraLlms({ DOCS: content.DOCS, routeLlms: opts.routeLlms }) },
+    agent: {
+      enabled: true,
+      llms: kuraLlms({ DOCS: content.DOCS, docsBase: config.basePath, deployBase, routeLlms: opts.routeLlms }),
+    },
     ...june,
   };
 }
