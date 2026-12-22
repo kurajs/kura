@@ -1,5 +1,12 @@
 # @kurajs/example-search
 
+## 0.0.35
+
+### Patch Changes
+
+- Updated dependencies [[`680b105`](https://github.com/kurajs/kura/commit/680b105f33d97b7d59cf48e021873de69228ad7c)]:
+  - @kurajs/docs@0.2.6
+
 ## 0.0.34
 
 ### Patch Changes
