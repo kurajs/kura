@@ -8,7 +8,7 @@
 // component block. Hook classes that the preset/scripts target: `folder`/`folder-title`, `chevron`,
 // `no-scrollbar`, `nav-bar-context`, `drawer-backdrop`, `copy-code`, `has-tabs`, `prose`, `tab-*`.
 import type { ReactNode } from "react";
-import { docPath, type Toc } from "./nav.ts";
+import { docMarkdownPath, docPath, type Toc } from "./nav.ts";
 import { DEFAULT_LABELS, type Labels } from "./labels.ts";
 
 export type SiteInfo = { name?: string; brand?: string };
@@ -286,7 +286,7 @@ function formatDate(iso: string, locale?: string): string {
 export function DocBody({ doc, basePath = "/docs", labels = DEFAULT_LABELS, href = (p) => p, mermaidCdn, locale }: {
   doc: DocView; basePath?: string; labels?: Labels; href?: Href; mermaidCdn?: string; locale?: string;
 }) {
-  const md = href(docPath(basePath, `${doc.slug}.md`));
+  const md = href(docMarkdownPath(basePath, doc.slug));
   const prompt = encodeURIComponent(`Please read this doc and answer my questions: ${doc.title}`);
   const menuItem = "flex items-start gap-2.5 w-full px-2.5 py-2 rounded-lg bg-transparent border-0 text-fg-soft text-left cursor-pointer hover:bg-hover";
   const h1 = doc.html.match(/^\s*<h1\b[^>]*>([\s\S]*?)<\/h1>\s*/i);

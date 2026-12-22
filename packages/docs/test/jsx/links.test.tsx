@@ -3,7 +3,7 @@
 // Imports app.tsx (JSX) → runs under bun. See package.json.
 import { test, expect } from "bun:test";
 import { createDocs } from "../../src/app.tsx";
-import { DOCS } from "../fixtures.ts";
+import { DOCS, doc } from "../fixtures.ts";
 
 const finder = (slug: string) => DOCS.find((d) => d.slug === slug) ?? null;
 // DOCS has slugs like "features/search", "features/search/semantic", "getting-started/introduction".
@@ -45,6 +45,18 @@ test("leaves external links, bare anchors, and non-.md links untouched", () => {
 test("an unresolved .md link is left as-is (no crash)", () => {
   const html = render('<a href="does-not-exist.md">x</a>');
   expect(html).toContain('href="does-not-exist.md"');
+});
+
+test("Markdown links to the root index use the mounted page, preserving the deploy prefix and anchor", () => {
+  const docs = [doc("", "Home"), { ...doc("intro", "Intro"), original: "[Home](index.md#start)" }];
+  const app = createDocs({
+    content: { DOCS: docs, doc: (slug) => docs.find((d) => d.slug === slug) },
+    config: { basePath: "guide/", deploy: { target: "static", basePath: "/project" } },
+    links: { repoUrl: null, sourcePaths: { "": "docs/index.md", intro: "docs/intro.md" } },
+  });
+  expect(app.docRoute.staticPaths()).toContain("/guide");
+  const page = app.docRoute.loader({ params: { slug: "intro" } });
+  expect(app.docRoute.md(page)).toBe("[Home](/project/guide.md#start)");
 });
 
 test("with frozen LinkData: tier 2 sends a pruned-doc link to the repo blob, tier 1 stays on-site", () => {

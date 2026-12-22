@@ -5,12 +5,17 @@ import os from "node:os";
 import path from "node:path";
 import { juneServerVersion, supportsRouteLlms } from "../src/june-version.ts";
 
-test("supportsRouteLlms: from @junejs/server 1.0.0-dev.29 on, never before", () => {
-  for (const v of ["1.0.0-dev.29", "1.0.0-dev.30", "1.0.0-dev.100", "1.0.0", "1.0.1", "1.2.0", "2.0.0-dev.1"]) {
+test("supportsRouteLlms: stable June 0.2.0+ and the original 1.0.0-dev.29+ builds", () => {
+  for (const v of [
+    "0.2.0", "0.2.11", "0.2.11+build.1", "0.3.0",
+    "1.0.0-dev.29", "1.0.0-dev.30", "1.0.0-dev.100", "1.0.0", "1.0.1", "1.2.0", "2.0.0-dev.1",
+  ]) {
     assert.equal(supportsRouteLlms(v), true, v);
   }
-  // 0.x is the stable line Kura ships on today; dev.28 is the release before the feature
-  for (const v of ["0.1.0", "0.1.1", "0.0.51", "1.0.0-dev.28", "1.0.0-dev.2", "1.0.0-rc.1", "garbage", null]) {
+  for (const v of [
+    "0.0.51", "0.1.0", "0.1.3", "0.2.0-dev.1", "0.2.0invalid",
+    "1.0.0-dev.28", "1.0.0-dev.2", "1.0.0-rc.1", "garbage", null,
+  ]) {
     assert.equal(supportsRouteLlms(v), false, String(v));
   }
 });

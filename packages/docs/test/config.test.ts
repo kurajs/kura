@@ -111,9 +111,20 @@ test("fromKuraToml: mdx_components accepts a string only, ignores other types", 
 type LlmsShape = { agent: { llms: { framework: string[]; sections: string[] } } };
 const docLike = (slug: string, title: string) => ({ slug, data: { title }, html: "", original: "", body: "" });
 
-test("kuraJuneConfig: older June keeps the hand-built docs list in llms.txt", () => {
-  const june = kuraJuneConfig({}, { DOCS: [docLike("intro", "Intro")] }) as LlmsShape;
-  assert.deepEqual(june.agent.llms.sections, ["## Docs", "- [Intro](/docs/intro.md)"]);
+test("kuraJuneConfig: fallback llms.txt links use the docs mount and its index projection", () => {
+  const DOCS = [docLike("", "Home"), docLike("api/webhooks", "Webhooks")];
+  for (const [config, home, nested] of [
+    [{}, "/docs.md", "/docs/api/webhooks.md"],
+    [{ basePath: "" }, "/index.md", "/api/webhooks.md"],
+    [{ basePath: "/" }, "/index.md", "/api/webhooks.md"],
+    [{ basePath: "/guide" }, "/guide.md", "/guide/api/webhooks.md"],
+    [{ basePath: "guide/book/" }, "/guide/book.md", "/guide/book/api/webhooks.md"],
+    [{ basePath: "", deploy: { target: "static", basePath: "/site/" } }, "/site/index.md", "/site/api/webhooks.md"],
+    [{ deploy: { target: "github-pages", basePath: "/site" } }, "/site/docs.md", "/site/docs/api/webhooks.md"],
+  ] as const) {
+    const june = kuraJuneConfig(config, { DOCS }) as LlmsShape;
+    assert.deepEqual(june.agent.llms.sections, ["## Docs", `- [Home](${home})`, `- [Webhooks](${nested})`]);
+  }
 });
 
 test("kuraJuneConfig: routeLlms drops the docs list and keeps Kura's canonical names", () => {

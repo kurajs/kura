@@ -7,7 +7,7 @@
 // every per-locale helper collapses to the single default collection (zero overhead).
 // With `i18n`, June resolves ctx.locale before routing; the loaders thread it into the
 // content finders (variant → default fallback), the nav, the labels, and the MDX bucket.
-import { createNav, treeOf, flattenTree, processHtml, rewriteDocLinks, humanize, topFolderOf, activeTabIndex, normalizeBasePath, docPath, ogImageUrl, canonicalUrl, type DocLike, type Nav, type NavNode } from "./nav.ts";
+import { createNav, treeOf, flattenTree, processHtml, rewriteDocLinks, humanize, topFolderOf, activeTabIndex, normalizeBasePath, docPath, docMarkdownPath, ogImageUrl, canonicalUrl, type DocLike, type Nav, type NavNode } from "./nav.ts";
 import { mergeMeta, type MetaMap, type TabConfig } from "./meta.ts";
 import { createSearch, type SearchHit } from "./search.ts";
 import { docsActions } from "./actions.ts";
@@ -80,8 +80,7 @@ export function createDocs<T extends DocLike>(opts: {
   // host (e.g. GitHub Pages "/openab/docs"). Orthogonal to `basePath` (the docs-mount prefix): the
   // two compose in the final URL. Empty for a root deploy → every link is byte-identical to before.
   // (June's document prefixes ASSET urls with the same value; here we prefix Kura's own nav links.)
-  const deployBase = (opts.config.deploy?.basePath ?? "").replace(/^\/+|\/+$/g, "");
-  const deployPrefix = deployBase ? "/" + deployBase : "";
+  const deployPrefix = normalizeBasePath(opts.config.deploy?.basePath ?? "");
 
   // Virtual navigation (config.nav): group FLAT slugs into tabs + sidebar groups by config, without
   // moving files or prefixing slugs. Precompute the slug→group→tab maps and per-page title overrides.
@@ -151,7 +150,7 @@ export function createDocs<T extends DocLike>(opts: {
     (locale?: string, src?: { slug: string; locale?: string }, flavor: "html" | "md" = "html") =>
     (href: string): string | null =>
       resolveLink(href, fromPathOf(src), linkCtx, (slug) =>
-        hrefFor(locale)(flavor === "md" ? docPath(basePath, `${slug}.md`) : docPath(basePath, slug)),
+        hrefFor(locale)(flavor === "md" ? docMarkdownPath(basePath, slug) : docPath(basePath, slug)),
       );
   // Content assets (images). URLs are language-less and mount-less: deployPrefix + /assets/<content-
   // relative path> — locale mirrors share the default tree's files, and /assets/ is a reserved
@@ -519,9 +518,8 @@ export function createDocs<T extends DocLike>(opts: {
       }
       return [...seen];
     },
-    // The docs' /llms.txt entries, read by June's route `llms` export (@junejs/server
-    // ≥1.0.0-dev.29; older June ignores the export). One H2 per sidebar group, in sidebar order,
-    // each page with its frontmatter description; pages the sidebar leaves out still get listed,
+    // June's route `llms` export lists one H2 per sidebar group, in sidebar order.
+    // Each page carries its frontmatter description. Pages the sidebar leaves out still get listed
     // under "Docs". Default locale only: llms.txt is the canonical index, like /mcp.
     llms: (): LlmsEntry[] => {
       const bySlug = new Map(entriesFor(defaultLocale).map((e) => [e.slug, e] as const));

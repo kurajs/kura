@@ -56,7 +56,7 @@ test('docRoute.llms: a root doc (slug "") keeps its sidebar place, like any othe
   const docs = [doc("", "Overview", { section: "Start" }), doc("a", "A", { section: "Start" }), doc("b", "B", { section: "More" })];
   const kura = createDocs({ content: { DOCS: docs, doc: finder(docs) as never }, config: { basePath: "/docs", sections: ["Start", "More"] } as never });
   expect(kura.docRoute.llms()).toEqual([
-    { path: "/docs/", title: "Overview", section: "Start" },
+    { path: "/docs", title: "Overview", section: "Start" },
     { path: "/docs/a", title: "A", section: "Start" },
     { path: "/docs/b", title: "B", section: "More" },
   ]);

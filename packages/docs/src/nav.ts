@@ -128,17 +128,23 @@ export function flattenTree<T extends DocLike>(nodes: readonly NavNode<T>[]): T[
   return out;
 }
 
-/** Normalize a configured base path: `undefined` → "/docs"; "" → site root; otherwise a single
- *  leading slash and no trailing slash (`"docs/"` → "/docs", `"/"` → ""). */
+/** Match the CLI's route segments. An omitted mount defaults to "/docs", "" and "/" to root.
+ *  Empty segments are discarded (`"guide//book/"` → "/guide/book"). */
 export function normalizeBasePath(raw?: string): string {
   if (raw === undefined) return "/docs";
-  const trimmed = raw.replace(/^\/+|\/+$/g, "");
+  const trimmed = raw.split("/").filter(Boolean).join("/");
   return trimmed === "" ? "" : "/" + trimmed;
 }
 
-/** A doc route path from a base path + slug: `docPath("/docs","a/b")` → "/docs/a/b";
- *  `docPath("","a")` → "/a". Append the extension into the slug for `.md`/`.json` projections. */
-export const docPath = (basePath: string, slug: string): string => `${basePath}/${slug}`;
+/** June matches the empty catch-all at the mount itself (`/docs` or `/`). */
+export const docPath = (basePath: string, slug: string): string =>
+  slug ? `${basePath}/${slug}` : basePath || "/";
+
+/** Only the site root uses June's /index.md alias. A mounted index is /docs.md. */
+export function docMarkdownPath(basePath: string, slug: string): string {
+  const page = docPath(basePath, slug);
+  return page === "/" ? "/index.md" : `${page}.md`;
+}
 
 /** The OG image URL for a doc page. The home page (empty slug) uses the sentinel "index" so the URL
  *  is `/og/index.png`, never the broken `/og/.png`. The route handler reverses this via
@@ -169,7 +175,7 @@ export const resolveOgSlug = (docSlugs: ReadonlySet<string>, raw: string | undef
  *  "https://x.dev/docs" (or "https://x.dev/" when basePath is ""). A trailing slash on `siteUrl` is
  *  trimmed so the result never has a `//`. */
 export const canonicalUrl = (siteUrl: string, basePath: string, slug: string): string =>
-  siteUrl.replace(/\/+$/, "") + (docPath(basePath, slug).replace(/\/$/, "") || "/");
+  siteUrl.replace(/\/+$/, "") + docPath(basePath, slug);
 
 /** The top-level folder of a slug (`features/search/x` → `features`); "" for a bare slug. */
 export const topFolderOf = (slug: string): string => slug.split("/")[0] ?? "";

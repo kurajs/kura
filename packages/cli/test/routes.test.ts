@@ -4,17 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseBasePath, docsRoute, pruneStaleDocsRoutes } from "../src/routes.ts";
-
-// Oracle: the link layer's basePath normalizer, mirrored from @kurajs/docs src/nav.ts (not exported
-// as a standalone subpath, and importing it would pull in React). The whole fix is that the CLI's
-// route location and this must agree — if nav.ts ever changes, this copy and the CLI must move with
-// it, and the "route URL === link href" test below is what catches drift.
-function normalizeBasePath(raw?: string): string {
-  if (raw === undefined) return "/docs";
-  const trimmed = raw.replace(/^\/+|\/+$/g, "");
-  return trimmed === "" ? "" : "/" + trimmed;
-}
-const docPath = (basePath: string, slug: string) => `${basePath}/${slug}`;
+import { docPath, normalizeBasePath } from "../../docs/src/nav.ts";
 
 test("parseBasePath: absent key defaults to /docs", () => {
   assert.deepEqual(parseBasePath("export default { sections: [] }"), ["docs"]);
@@ -101,12 +91,12 @@ test("contract: the generated route URL equals the link href for every basePath"
   // June maps routes/<segments>/[[...slug]] → URL "/<segments>", the slug filling the catch-all.
   // That must equal what the docs layer links to: docPath(normalizeBasePath(raw), slug).
   const routesDir = "/p/.june/routes";
-  for (const raw of [undefined, "", "/docs", "docs", "docs/", "/guide", "/a/b", "//x//"]) {
+  for (const raw of [undefined, "", "/", "/docs", "docs", "docs/", "/guide", "/a/b", "//x//", "a//b/"]) {
     const segments = raw === undefined ? parseBasePath("{}") : parseBasePath(`{ basePath: ${JSON.stringify(raw)} }`);
     const { docsDir } = docsRoute(routesDir, segments);
     const urlSegs = path.relative(routesDir, docsDir).split(path.sep).slice(0, -1); // drop "[[...slug]]"
-    for (const slug of ["getting-started", "a/b"]) {
-      const routeUrl = "/" + [...urlSegs, slug].join("/");
+    for (const slug of ["", "getting-started", "a/b"]) {
+      const routeUrl = "/" + [...urlSegs, slug].filter(Boolean).join("/");
       assert.equal(routeUrl, docPath(normalizeBasePath(raw), slug), `basePath=${JSON.stringify(raw)} slug=${slug}`);
     }
   }
